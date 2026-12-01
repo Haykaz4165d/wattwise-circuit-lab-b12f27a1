@@ -1,29 +1,11 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Smartphone, Users, Vote } from "lucide-react";
 import { Kicker, SlideLayout, delay } from "./SlideLayout";
 import { CountUp } from "./CountUp";
 import { useSlide } from "./context";
-import { POLL_QUESTIONS, VOTE_URL, emptyTally, percentages, voterCount, type Tally } from "@/lib/poll";
-import { fetchTally } from "@/lib/poll-api";
-
-/** Live poll results; refreshes every 4 s while the slide is on screen. */
-function useLiveTally(): Tally {
-  const { static: isStatic } = useSlide();
-  const [tally, setTally] = useState<Tally>(emptyTally);
-  useEffect(() => {
-    let alive = true;
-    const load = () => fetchTally().then((t) => alive && setTally(t)).catch(() => {});
-    load();
-    if (isStatic) return () => void (alive = false);
-    const id = setInterval(load, 4000);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, [isStatic]);
-  return tally;
-}
+import { POLL_QUESTIONS, VOTE_URL, percentages, voterCount } from "@/lib/poll";
+import { useLiveTally } from "@/lib/use-live-tally";
 
 function QrCard() {
   const [voteUrl, setVoteUrl] = useState(VOTE_URL);
@@ -42,17 +24,26 @@ function QrCard() {
   );
 }
 
-/** Bar that grows from 0 to its percentage when the slide appears. */
+/** Bar that grows from 0 on mount, then glides smoothly on live percentage updates. */
 function AnimatedBar({ pct, delayMs }: { pct: number; delayMs: number }) {
   const { static: isStatic } = useSlide();
   const [w, setW] = useState(isStatic ? pct : 0);
+  const mountedRef = useRef(false);
   useEffect(() => {
-    if (isStatic) return setW(pct);
+    if (isStatic) {
+      setW(pct);
+      return;
+    }
+    if (mountedRef.current) {
+      setW(pct);
+      return;
+    }
+    mountedRef.current = true;
     setW(0);
     const t = setTimeout(() => setW(pct), 400 + delayMs);
     return () => clearTimeout(t);
   }, [pct, isStatic, delayMs]);
-  return <div className="bg-energy h-full rounded-full transition-[width] duration-1000 ease-out" style={{ width: `${w}%` }} />;
+  return <div className="bg-energy h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${w}%` }} />;
 }
 
 function ResultBlock({ qi, counts }: { qi: number; counts: number[] }) {
@@ -70,8 +61,13 @@ function ResultBlock({ qi, counts }: { qi: number; counts: number[] }) {
           <div key={oi}>
             <div className="flex items-baseline justify-between gap-3 text-[21px]">
               <span className="truncate text-muted-foreground">{opt}</span>
-              <span className={`slide-num font-bold ${pct[oi] === top && top > 0 ? "text-primary" : "text-foreground"}`}>
-                <CountUp to={pct[oi] ?? 0} duration={1000} delay={400 + qi * 120 + oi * 80} />%
+              <span className="shrink-0 whitespace-nowrap">
+                <span className="slide-num mr-2 text-[17px] font-medium text-muted-foreground">
+                  (<CountUp to={counts[oi] ?? 0} duration={600} delay={400 + qi * 120 + oi * 80} />)
+                </span>
+                <span className={`slide-num font-bold ${pct[oi] === top && top > 0 ? "text-primary" : "text-foreground"}`}>
+                  <CountUp to={pct[oi] ?? 0} duration={1000} delay={400 + qi * 120 + oi * 80} />%
+                </span>
               </span>
             </div>
             <div className="mt-1 h-[9px] overflow-hidden rounded-full bg-secondary/60">
@@ -90,7 +86,7 @@ export function PollSlide() {
   useEffect(() => {
     if (!isStatic) window.__lovableEvents?.track?.("project.poll_results_viewed", {});
   }, [isStatic]);
-  const tally = useLiveTally();
+  const { tally, live } = useLiveTally(!isStatic);
   const voters = voterCount(tally);
   return (
     <SlideLayout>
@@ -108,6 +104,12 @@ export function PollSlide() {
           <Smartphone className="h-8 w-8 text-primary" /> Սկանավորեք և քվեարկեք
         </p>
         <div className="a-pop mt-4 inline-flex items-center gap-3 rounded-full border border-accent/40 bg-accent/10 px-6 py-3 text-[28px] text-accent" style={delay(650)}>
+          {!isStatic && (
+            <span
+              aria-label={live ? "Իրական ժամանակի կապ" : "Թարմացվում է"}
+              className={`h-3.5 w-3.5 rounded-full bg-accent ${live ? "animate-pulse" : "opacity-40"}`}
+            />
+          )}
           <Users className="h-7 w-7" /> Քվեարկել է՝ <b key={voters} className="slide-num a-pop">{voters}</b>
         </div>
       </div>

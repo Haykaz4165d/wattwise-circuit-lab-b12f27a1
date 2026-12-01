@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Send, Zap } from "lucide-react";
-import { POLL_QUESTIONS } from "@/lib/poll";
+import { CheckCircle2, Loader2, Send, Users, Zap } from "lucide-react";
+import { POLL_QUESTIONS, percentages, voterCount } from "@/lib/poll";
 import { hasVoted, submitVote } from "@/lib/poll-api";
+import { useLiveTally } from "@/lib/use-live-tally";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Քվեարկություն · Էներգաարդյունավետություն — 11-4 դասարան";
@@ -28,6 +29,8 @@ function VotePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const { tally, live } = useLiveTally(done);
+  const voters = voterCount(tally);
 
   useEffect(() => {
     if (hasVoted()) setDone(true);
@@ -69,10 +72,59 @@ function VotePage() {
           )}
           {done && (
             <p className="flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-accent">
-              <CheckCircle2 className="h-5 w-5 shrink-0" /> {note ?? "Ձեր քվեն պահպանված է։ Արդյունքները կտեսնեք ներկայացման էկրանին։"}
+              <CheckCircle2 className="h-5 w-5 shrink-0" /> {note ?? "Ձեր քվեն պահպանված է։ Ստորև թվերը թարմացվում են իրական ժամանակում։"}
             </p>
           )}
         </header>
+
+        {done && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between rounded-2xl border border-accent/35 bg-card/80 px-4 py-3 text-sm">
+              <span className="inline-flex items-center gap-2 font-semibold text-accent">
+                <span className={cn("h-2.5 w-2.5 rounded-full bg-accent", live ? "animate-pulse" : "opacity-40")} />
+                Ուղիղ արդյունքներ
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-bold text-foreground">
+                <Users className="h-4 w-4 text-accent" /> Քվեարկել է՝ <span className="slide-num">{voters}</span>
+              </span>
+            </div>
+
+            {POLL_QUESTIONS.map((q, qi) => {
+              const counts = tally[qi] ?? [0, 0, 0, 0];
+              const pct = percentages(counts);
+              const top = Math.max(...pct);
+              return (
+                <section key={qi} className="rounded-2xl border border-border bg-card/80 p-4 shadow-lg sm:p-5">
+                  <h2 className="mb-3 text-sm font-bold leading-snug sm:text-base">
+                    <span className="mr-2 text-primary">{qi + 1}.</span>
+                    {q.q}
+                  </h2>
+                  <div className="flex flex-col gap-2.5">
+                    {q.options.map((opt, oi) => (
+                      <div key={oi}>
+                        <div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+                          <span className="text-muted-foreground">{opt}</span>
+                          <span className="shrink-0 whitespace-nowrap">
+                            <span className="slide-num mr-1.5 text-xs text-muted-foreground">({counts[oi] ?? 0})</span>
+                            <span className={cn("slide-num font-bold", pct[oi] === top && top > 0 ? "text-primary" : "text-foreground")}>
+                              {pct[oi] ?? 0}%
+                            </span>
+                          </span>
+                        </div>
+                        <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary/60">
+                          <div
+                            className="bg-energy h-full rounded-full transition-[width] duration-700 ease-out"
+                            style={{ width: `${pct[oi] ?? 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
 
         {!done && POLL_QUESTIONS.map((q, qi) => {
           return (
