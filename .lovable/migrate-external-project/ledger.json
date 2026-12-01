@@ -1,0 +1,104 @@
+{
+  "source": "github",
+  "repository": "https://github.com/Haykaz4165d/wattwise-circuit-lab.git",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "TanStack Start slide deck (21 Armenian physics slides, interactive circuit lab, speaker notes panel, projector mode, /print PDF route, /vote poll route, Chrome 109 legacy CSS color adapter)",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "schema",
+      "source": "drizzle/migrations/0000_migration.sql (public.poll_votes table and public.get_poll_results() function)",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "records",
+      "source": "public.poll_votes existing rows (not included in repository)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request CSV or JSON export of poll_votes after preview is ready"
+    },
+    {
+      "capability": "auth_identities",
+      "source": "No user authentication or accounts in source application (anonymous browser voter_id in localStorage)",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "authorization",
+      "source": "RLS insert-only policy on public.poll_votes for anon/authenticated and SECURITY DEFINER aggregate RPC get_poll_results()",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "16 local slide photos in src/assets/*.jpg plus original Armenian LED physics diagram uploaded verbatim via lovable-assets",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "external_providers",
+      "source": "Lovable AI Gateway (@lovable.dev/ai-gateway) for Armenian speaker notes generation",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "/ (slide deck), /print (PDF print view), /vote (public audience voting page)",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "callbacks",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "webhooks",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "schedules",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "secrets",
+      "source": "No user-supplied third-party secrets required (LOVABLE_API_KEY is platform-managed)",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "cutover",
+      "source": "Poll QR code URL updated from wattwise-home-audit.lovable.app/vote to current app origin",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "Publish app so QR code resolves to the live public /vote URL"
+    },
+    {
+      "capability": "verification",
+      "source": "Build, Vitest unit tests, Cloud DB poll vote/tally round-trip, AI speaker notes, and Playwright route checks",
+      "outcome": "verify",
+      "status": "verified",
+      "next_action": "None"
+    }
+  ]
+}
